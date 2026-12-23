@@ -1,9 +1,9 @@
 {
-  "name": "Kwadrans z Marszałem – Archiwum Radia Meteor",
+  "name": "Archiwum Radia Meteor",
   "short_name": "Archiwum Radia Meteor",
-  "start_url": "/",
+  "start_url": ".",
   "display": "standalone",
-  "background_color": "#FF6600",
+  "background_color": "#000000",
   "theme_color": "#000000",
   "description": "Webowy audio player do odsłuchu archiwalnych audycji Radia Meteor",
   "orientation": "portrait-primary",

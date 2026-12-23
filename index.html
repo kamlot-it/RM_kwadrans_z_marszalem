@@ -1,79 +1,123 @@
 <!DOCTYPE html>
-<html>
+<html lang="pl">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that Flutter injects while compiling.
-  -->
-  <base href="./">
+  <!-- Flutter wstawia tu "/" albo wartość z build web --base-href. -->
+  <base href="/">
 
   <meta charset="UTF-8">
-  <meta content="IE=edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Webowy audio player do odsłuchu archiwalnych audycji Radia Meteor">
-  <meta name="keywords" content="flutter, web, audio, player">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Archiwalne audycje Radia Meteor do odsłuchania w przeglądarce">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Kwadrans z Marszałem - Archiwum Radia Meteor">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
-  <meta name="kwadrans-google-api-key" content="">
-  <meta name="kwadrans-drive-folder-id" content="11HvPoMRfPA7yFmpYee4EJyCA3VyexcrH">
-  <meta name="kwadrans-config-url" content="">
-  <meta name="kwadrans-config-json" content="">
-  <meta name="kwadrans-config-base64" content="">
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png" />
-
-  <title>Kwadrans z Marszałem - Archiwum Radia Meteor</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Archiwum Meteor">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
-  <script>
-    const serviceWorkerVersion = "2319151362";
-  </script>
-  <!--
-    Inject runtime_config.js from GitHub Pages (or another trusted origin) after
-    you edit build/web/runtime_config.js with the locked-down API key. You can
-    also point this script tag at an external URL that exposes
-    window.__KWADRANS_CONFIG__ if you prefer to host the secrets elsewhere.
+  <title>Archiwum Radia Meteor</title>
 
-    Alternatively set <meta name="kwadrans-config-url"> to a HTTPS JSON endpoint
-    that returns {"googleApiKey": "...", "driveFolderId": "..."}. This lets
-    you host the runtime config on Cloudflare Workers / Firebase Hosting / etc.
+  <style>
+    html, body { background: #000; margin: 0; }
 
-    When using GitHub Pages environment variables/secrets, reference them via
-    Liquid in the <meta name="kwadrans-config-base64"> or
-    <meta name="kwadrans-config-json"> tags, for example:
+    /* Szkielet widoczny do pierwszej klatki Fluttera, w układzie aplikacji:
+       na telefonie samo archiwum, od 900 px odtwarzacz obok niego. */
+    #rm-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      box-sizing: border-box;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+               env(safe-area-inset-bottom) env(safe-area-inset-left);
+      background: #000;
+      transition: opacity 220ms ease-out;
+    }
+    #rm-shell.rm-gone { opacity: 0; pointer-events: none; }
+    .rm-logo { position: absolute; top: 13px; left: 16px; height: 30px; }
+    .rm-block {
+      background: linear-gradient(90deg, #262321 0%, #302c29 50%, #262321 100%);
+      background-size: 200% 100%;
+      animation: rm-shimmer 1.4s linear infinite;
+    }
+    .rm-line { height: 16px; border-radius: 4px; }
+    .rm-player { display: none; }
+    .rm-list { flex: 1; min-width: 0; padding: 64px 16px 0; overflow: hidden; }
+    .rm-heading { height: 114px; border-radius: 12px; background: #FF6600; }
+    .rm-field { height: 54px; border-radius: 8px; margin-top: 16px; background: #1A1817; }
+    .rm-row { display: flex; height: 72px; align-items: center; }
+    .rm-time { flex: 0 0 64px; display: flex; justify-content: flex-end; }
+    .rm-time > div { width: 42px; height: 16px; border-radius: 4px; }
+    .rm-rail { flex: 0 0 3px; align-self: stretch; background: #262321; margin: 0 14px 0 10px; }
+    .rm-rows { margin-top: 40px; }
+    @keyframes rm-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+    @media (prefers-reduced-motion: reduce) { .rm-block { animation: none; } }
 
-      <meta name="kwadrans-config-base64"
-        content="{{ secrets.KWADRANS_RUNTIME_CONFIG_B64 }}">
+    @media (min-width: 900px) {
+      #rm-shell { background: #110f0e; }
+      .rm-player {
+        flex: 0 0 clamp(360px, 38vw, 520px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+      }
+      .rm-logo { top: 17px; }
+      .rm-cover {
+        width: min(440px, calc(100vh - 450px), calc(clamp(360px, 38vw, 520px) - 64px));
+        min-width: 120px;
+        aspect-ratio: 1;
+        border-radius: 6px;
+      }
+      .rm-play { width: 88px; height: 88px; border-radius: 50%; background: #FF6600; }
+      .rm-list { margin: 12px 12px 12px 0; padding: 24px 28px; border-radius: 12px; background: #000; }
+      .rm-heading { height: 40px; width: 50%; background: #262321; }
+    }
 
-    The Flutter runtime will decode the base64 string and treat it as the JSON
-    runtime config, so the plain-text values never land in Git history.
-  -->
-  <script src="runtime_config.js"></script>
-  <script src="flutter.js" defer></script>
+    /* Flutter nie zna wcięć ekranu w przeglądarce, więc odsuwamy cały widok. */
+    flutter-view {
+      top: env(safe-area-inset-top) !important;
+      right: env(safe-area-inset-right) !important;
+      bottom: env(safe-area-inset-bottom) !important;
+      left: env(safe-area-inset-left) !important;
+    }
+  </style>
 </head>
 <body>
+  <div id="rm-shell" role="status" aria-label="Ładowanie archiwum">
+    <img class="rm-logo" src="assets/assets/images/rm_logowhite.png" alt="Radio Meteor">
+    <div class="rm-player">
+      <div class="rm-block rm-cover"></div>
+      <div class="rm-block rm-line" style="width: 220px"></div>
+      <div class="rm-play"></div>
+    </div>
+    <div class="rm-list">
+      <div class="rm-heading"></div>
+      <div class="rm-field"></div>
+      <div class="rm-field"></div>
+      <div class="rm-rows">
+      <div class="rm-row"><div class="rm-time"><div class="rm-block"></div></div><div class="rm-rail"></div><div class="rm-block rm-line" style="width: 55%"></div></div>
+      <div class="rm-row"><div class="rm-time"><div class="rm-block"></div></div><div class="rm-rail"></div><div class="rm-block rm-line" style="width: 38%"></div></div>
+      <div class="rm-row"><div class="rm-time"><div class="rm-block"></div></div><div class="rm-rail"></div><div class="rm-block rm-line" style="width: 62%"></div></div>
+      <div class="rm-row"><div class="rm-time"><div class="rm-block"></div></div><div class="rm-rail"></div><div class="rm-block rm-line" style="width: 45%"></div></div>
+      <div class="rm-row"><div class="rm-time"><div class="rm-block"></div></div><div class="rm-rail"></div><div class="rm-block rm-line" style="width: 30%"></div></div>
+      </div>
+    </div>
+  </div>
   <script>
-    window.addEventListener('load', function(ev) {
-      _flutter.loader.loadEntrypoint({
-        serviceWorker: {
-          serviceWorkerVersion: serviceWorkerVersion,
-        },
-        onEntrypointLoaded: function(engineInitializer) {
-          engineInitializer.initializeEngine().then(function(appRunner) {
-            appRunner.runApp();
-          });
-        }
-      });
+    window.addEventListener('flutter-first-frame', function () {
+      // Flutter podmienia znacznik viewport i gubi viewport-fit=cover.
+      var viewport = document.querySelector('meta[name="viewport"]');
+      if (viewport && viewport.content.indexOf('viewport-fit') === -1) {
+        viewport.content += ', viewport-fit=cover';
+      }
+      var shell = document.getElementById('rm-shell');
+      shell.classList.add('rm-gone');
+      setTimeout(function () { shell.remove(); }, 260);
     });
   </script>
+  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
